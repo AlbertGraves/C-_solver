@@ -36,6 +36,10 @@ input,select{width:100%;margin:2px 0 8px}
 .k{color:#ff5555;font-weight:bold}.t{color:#ff9a3c}.s{color:#ffd24d}.c{color:#777}.n{color:#4de0ff}.p{color:#d070ff}
 .expl{white-space:pre-wrap;border-left:4px solid var(--fg);padding-left:10px;color:var(--soft)}
 .err{color:var(--bg);background:var(--fg);padding:6px}
+.warn{border:2px dashed var(--fg);padding:8px;color:var(--hi);white-space:pre-wrap}
+.io{display:grid;grid-template-columns:1fr 1fr;gap:10px}.io p{margin:0 0 4px}.io textarea,.io .out{min-height:120px}
+@media(max-width:640px){.io{grid-template-columns:1fr}}
+.out:empty::before{content:attr(data-ph);color:var(--mute)}
 .hint{color:var(--mute);font-size:12px}
 .hist{border:1px dashed var(--dim);padding:6px;margin:6px 0;cursor:pointer}
 .hist:hover{border-color:var(--fg);background:var(--hov)}
@@ -89,6 +93,14 @@ footer{text-align:center;color:var(--dim);font-size:12px;margin:20px 0}
 <div class="row"><button id="go">&gt;&gt; Решить задачу</button><button id="clr">Очистить</button><span id="st" class="hint"></span></div>
 </div>
 <div id="out" class="box hide"></div>
+<div class="box" id="runbox"><h2>ЗАПУСК РЕШЕНИЯ: ЧТО БЫЛО → ЧТО СТАЛО</h2>
+<div class="io">
+<div><p class="hint">ЧТО БЫЛО: данные для программы (stdin)</p><textarea id="rin" spellcheck="false" placeholder="Например:&#10;2 3"></textarea></div>
+<div><p class="hint">ЧТО СТАЛО: вывод программы (stdout)</p><div id="rout" class="out" data-ph="Здесь появится результат, например: 5"></div></div>
+</div>
+<div class="row" style="margin-top:8px"><button id="rrun" disabled>&gt;&gt; Запустить решение</button><span id="rst" class="hint"></span></div>
+<p class="hint" id="rnote">Сначала получи решение: оно запустится на этих данных. Поле можно оставить пустым, если программа ничего не читает.</p>
+<p class="hint">Ошибки (stderr / компилятор):</p><div id="rerr" class="out"></div><div id="rstats" class="stats"></div></div>
 </section>
 
 <section id="hist" class="hide">
@@ -136,7 +148,8 @@ int main() {
 <div class="box"><h2>НАСТРОЙКИ ИИ</h2>
 <p id="shnote" class="hint hide">У сайта есть встроенный ИИ: ключ не нужен. Свой ключ вставляй по желанию (другой ИИ или если общий лимит на сегодня кончился).</p>
 <p><b>Шаг 1.</b> Выбери, где взять ключ:</p>
-<select id="prov"><option value="gemini">Google Gemini (рекомендую, бесплатно)</option><option value="openrouter">OpenRouter (есть бесплатные модели)</option><option value="anthropic">Anthropic (платно)</option><option value="groq">Groq</option><option value="openai">OpenAI (платно)</option><option value="custom">Другой (OpenAI-совместимый)</option></select>
+<p class="hint">★ Рекомендуем Groq: быстрые ответы и есть бесплатный тариф. Если Groq недоступен в твоей стране, возьми Google Gemini или OpenRouter.</p>
+<select id="prov"><option value="groq">★ Groq (рекомендую: быстро, есть бесплатный тариф)</option><option value="gemini">Google Gemini (есть бесплатный тариф)</option><option value="openrouter">OpenRouter (есть бесплатные модели)</option><option value="anthropic">Anthropic (платно)</option><option value="openai">OpenAI (платно)</option><option value="custom">Другой (OpenAI-совместимый)</option></select>
 <p><b>Шаг 2.</b> <a id="klink" href="#" target="_blank" rel="noopener" style="color:var(--hi)">Открыть страницу, где берут ключ ↗</a><br><span id="khint" class="hint"></span></p>
 <p><b>Шаг 3.</b> Вставь ключ сюда:</p>
 <input id="key" type="password" placeholder="ключ" autocomplete="off">
@@ -147,6 +160,7 @@ int main() {
 <label>Модель</label><input id="model" list="mlist" placeholder="название модели"><datalist id="mlist"></datalist></details>
 <p class="hint">Ключ хранится только в твоём браузере.</p>
 <button id="sv">Сохранить и проверить</button> <div id="svs" class="hint" style="margin-top:8px"></div></div>
+<div class="box"><h2>О ПРОЕКТЕ</h2><p>Исходный код сайта открыт (лицензия MIT): <a href="https://github.com/AlbertGraves/C-_solver" target="_blank" rel="noopener" style="color:var(--hi)">github.com/AlbertGraves/C-_solver ↗</a></p><p class="hint">Там можно прочитать код, создать issue или развернуть собственную копию сайта.</p></div>
 <div class="box"><h2>ОФОРМЛЕНИЕ</h2>
 <label>Цветовая схема</label>
 <select id="thn"><option value="red">Чёрно-красная</option><option value="green">Матрица (зелёная)</option><option value="amber">Янтарный терминал</option><option value="blue">Синий неон</option><option value="violet">Фиолетовая</option></select>
@@ -179,7 +193,7 @@ int main() {
 <details open><summary>1. Быстрый старт</summary>
 <ol><li>Если у сайта есть встроенный ИИ, ключ не нужен: сразу переходи к решателю. Иначе открой «Настройки», выбери провайдера и вставь API-ключ (где его взять, см. пункт 7).</li><li>Во вкладке «Решатель» вставь условие задачи и нажми «Решить задачу».</li><li>Получишь готовый код на C++ с подсветкой и краткое объяснение на русском.</li><li>Кнопка «Скопировать код» копирует решение, «В компилятор» отправляет его на запуск.</li></ol></details>
 <details><summary>2. Решатель</summary>
-<p>Чем подробнее условие (формат входа и выхода, ограничения, примеры), тем точнее решение. Если ИИ не понял условие, он ответит «Условие задачи не известно». Тогда дополни текст и попробуй ещё раз.</p></details>
+<p>Чем подробнее условие (формат входа и выхода, ограничения, примеры), тем точнее решение. Если текст совсем не похож на задачу (бессмыслица, обычный вопрос, «вода», противоречивое условие), сайт сначала попросит проверить условие. Исправь текст или, если всё верно, нажми кнопку ещё раз («Всё равно решить»): ИИ попробует решить как есть и в объяснении напишет, как он понял запрос.</p><p>Под решателем всегда есть блок «Запуск решения»: слева «Что было» (данные для программы, stdin), справа «Что стало» (вывод). Когда появится решение, впиши данные, нажми «Запустить решение», и справа покажутся вывод, ошибки, время и память. Для запуска нужен интернет.</p></details>
 <details><summary>3. История</summary>
 <p>Здесь хранятся последние 50 решённых задач. Клик по записи открывает задачу и решение заново. Кнопка «Очистить историю» удаляет всё. История хранится только в твоём браузере.</p></details>
 <details><summary>4. Компилятор</summary>
@@ -190,17 +204,18 @@ int main() {
 <details><summary>6. Оформление</summary>
 <p>В «Настройках» можно менять цветовую схему, свой цвет акцента, фон, шрифт и его размер, ширину страницы, рамки, название сайта и бегущую строку. Также можно отключить анимацию, свечение, полосы монитора, череп и цветную подсветку кода. «Сбросить оформление» возвращает всё как было.</p></details>
 <details><summary>7. API-ключ</summary>
-<ul><li>Google Gemini: aistudio.google.com/apikey, ключ начинается с AIza.</li><li>OpenRouter (есть бесплатные модели): openrouter.ai/settings/keys, ключ начинается с sk-or-.</li><li>Anthropic: console.anthropic.com, ключ начинается с sk-ant-.</li><li>Groq и OpenAI тоже подходят.</li></ul>
+<ul><li>Groq (рекомендуем): console.groq.com/keys, ключ начинается с gsk_.</li><li>Google Gemini: aistudio.google.com/apikey, ключ начинается с AIza.</li><li>OpenRouter (есть бесплатные модели): openrouter.ai/settings/keys, ключ начинается с sk-or-.</li><li>Anthropic: console.anthropic.com, ключ начинается с sk-ant-.</li><li>OpenAI тоже подходит.</li></ul>
 <p>Выбери провайдера в «Настройках»: адрес и модель подставятся сами. Ключ хранится только в твоём браузере.</p></details>
 <details><summary>8. Если что-то не работает</summary>
-<ul><li>Ошибка сети или «нужен ключ»: проверь интернет, отключи блокировщик рекламы для этой страницы и обнови её (Ctrl+F5). Если встроенный ИИ не отвечает, вставь свой ключ в «Настройках».</li><li>Ошибка 429: превышен лимит бесплатного тарифа, подожди или смени модель.</li><li>«Общий лимит ИИ на сегодня исчерпан»: подожди до завтра или вставь свой ключ в «Настройках».</li><li>Ошибка 401: ключ неверный или отозван.</li></ul></details>
+<ul><li>Ошибка сети или «нужен ключ»: проверь интернет, отключи блокировщик рекламы для этой страницы и обнови её (Ctrl+F5). Если встроенный ИИ не отвечает, вставь свой ключ в «Настройках».</li><li>Ошибка 429: превышен лимит бесплатного тарифа, подожди или смени модель.</li><li>«Общий лимит ИИ на сегодня исчерпан»: подожди до завтра или вставь свой ключ в «Настройках».</li><li>«Встроенный ИИ не работает»: сервер сайта сейчас недоступен или настроен неверно. Вставь свой ключ в «Настройках».</li><li>Ошибка 401: ключ неверный или отозван.</li></ul></details>
+<details><summary>9. Исходный код</summary><p>Сайт полностью открыт, лицензия MIT. Репозиторий: <a href="https://github.com/AlbertGraves/C-_solver" target="_blank" rel="noopener" style="color:var(--hi)">github.com/AlbertGraves/C-_solver ↗</a>. Там можно скачать код, сообщить об ошибке или развернуть свою копию.</p></details>
 </div></section>
 
 <footer>+--------------------+<br>| (c) 2000 C++ SOLVER |<br>+--------------------+<br>Открытый исходный код · лицензия MIT</footer>
 </div>
 
 <script>
-const SHARED_URL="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"; // адрес своего прокси (см. README): если заполнить, сайт работает у всех без ключа
+const SHARED_URL=""; // адрес своего прокси (см. README): если заполнить, сайт работает у всех без ключа
 const $=s=>document.querySelector(s);
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
@@ -221,13 +236,13 @@ const PN={gemini:"Google Gemini",openrouter:"OpenRouter",anthropic:"Anthropic",g
 function detect(k,pv){pv=pv||cfg.prov;if(!norm(k))return null;const pr=PRESET[pv]||PRESET.custom;return{mode:pv==="anthropic"?"anthropic":"openai",name:PN[pv]||"API",model:cfg.model||pr[1],url:cfg.url||pr[0]}}
 function showDet(){const k=$("#key").value.trim(),pv=$("#prov").value,p=detect(k,pv);$("#svs").className="hint";$("#svs").textContent=(SHARED_URL&&(pv==="shared"||!k))?"Работает встроенный ИИ сайта: ключ не нужен ✓":!k?"Ключа нет: решатель, проверка и тесты не заработают.":p?"Выбран провайдер: "+p.name+" ✓":"Провайдер не распознан, проверь ключ."}
 if(SHARED_URL){$("#prov").add(new Option("Встроенный ИИ сайта (ключ не нужен)","shared"),0);$("#shnote").classList.remove("hide")}
-$("#prov").value=cfg.prov||(SHARED_URL?"shared":"gemini");
+$("#prov").value=cfg.prov||(SHARED_URL?"shared":"groq");
 function fillPreset(){const p=PRESET[$("#prov").value]||PRESET.custom;$("#url").value=p[0];$("#model").value=p[1]}
 $("#key").value=cfg.key||"";
 {const p=PRESET[$("#prov").value]||PRESET.custom;$("#url").value=cfg.url||p[0];$("#model").value=cfg.model||p[1]}
 $("#prov").onchange=()=>{fillPreset();showDet()};
 $("#key").oninput=showDet;showDet();
-const KL={gemini:["https://aistudio.google.com/apikey","Нажми «Create API key» и скопируй ключ. Карта не нужна."],openrouter:["https://openrouter.ai/settings/keys","Нажми «Create Key», дай любое имя и скопируй ключ. Есть бесплатные модели."],anthropic:["https://console.anthropic.com/settings/keys","Нажми «Create Key» и скопируй ключ. Сервис платный."],groq:["https://console.groq.com/keys","Войди, открой раздел API Keys, создай ключ и скопируй его."],openai:["https://platform.openai.com/api-keys","Нажми «Create new secret key» и скопируй ключ. Сервис платный."],custom:["","Ключ и адрес бери в документации своего сервиса."],shared:["","Ключ не нужен: запросы идут через общий сервер владельца сайта."]};
+const KL={gemini:["https://aistudio.google.com/apikey","Нажми «Create API key» и скопируй ключ. Карта не нужна."],openrouter:["https://openrouter.ai/settings/keys","Нажми «Create Key», дай любое имя и скопируй ключ. Есть бесплатные модели."],anthropic:["https://console.anthropic.com/settings/keys","Нажми «Create Key» и скопируй ключ. Сервис платный."],groq:["https://console.groq.com/keys","Рекомендуем. Войди, открой раздел API Keys, создай ключ и скопируй его. Ключ начинается с gsk_."],openai:["https://platform.openai.com/api-keys","Нажми «Create new secret key» и скопируй ключ. Сервис платный."],custom:["","Ключ и адрес бери в документации своего сервиса."],shared:["","Ключ не нужен: запросы идут через общий сервер владельца сайта."]};
 function upLink(){const k=KL[$("#prov").value]||KL.custom,a=$("#klink");a.href=k[0]||"#";a.style.display=k[0]?"inline":"none";$("#khint").textContent=k[1]}
 $("#prov").addEventListener("change",upLink);upLink();
 $("#kpaste").onclick=async()=>{try{$("#key").value=norm(await navigator.clipboard.readText());showDet()}catch(e){$("#key").focus();alert("Браузер не дал прочитать буфер. Нажми в поле ключа и вставь через Ctrl+V.")}};
@@ -263,7 +278,8 @@ async function ask(prompt){
     if(location.protocol==="file:")throw new Error("Встроенный ИИ работает только на опубликованном сайте, а не на локальном файле. Вставь свой ключ в «Настройках».");
     const r=await fetch(SHARED_URL,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({prompt})});
     const d=await r.json().catch(()=>({}));
-    if(!r.ok){const hint=(r.status===429||r.status===503)?" Можно вставить свой ключ в «Настройках» и продолжить работать.":"";throw new Error((d.error||("HTTP "+r.status))+hint)}
+    if(r.status===404||r.status===405)throw new Error("Встроенный ИИ не работает. Пожалуйста, используйте свой API-ключ.");
+    if(!r.ok){const hint=(r.status===429||r.status===503)?" Можно вставить свой ключ в «Настройках» и продолжить работать.":"";const m=d.error||("HTTP "+r.status);throw new Error(hint?m.replace(/[.!]*$/,".")+hint:m)}
     if(!d.text)throw new Error("Пустой ответ ИИ");
     return d.text;
   }
@@ -286,9 +302,12 @@ async function ask(prompt){
 const tag=(s,t)=>{const m=s.match(new RegExp("<"+t+">([\\s\\S]*?)</"+t+">"));return m?m[1].trim():""};
 const stripFence=c=>c.replace(/^```[a-z+]*\n?/i,"").replace(/```\s*$/,"").trim();
 
-const SOLVE=t=>`Ты — строгий помощник, который решает ТОЛЬКО задачи по программированию на C++.
-Если текст ниже НЕ является условием задачи по программированию (вопрос не по теме, болтовня, просьба написать что-то другое, пустой или непонятный текст), ответь РОВНО одной фразой: Условие задачи не известно
-Иначе ответь строго в формате:
+const NOT_TASK_RULE=`Если текст ниже НЕ является внятным условием задачи по программированию (вопрос не по теме, болтовня, просьба написать что-то другое, бессмысленный набор символов или «вода», текст без постановки задачи, например только примеры ввода и вывода, противоречивое или нереальное условие, пустой или непонятный текст), ответь РОВНО одной фразой: Условие задачи не известно
+Иначе ответь строго в формате:`;
+const FORCE_RULE=`Пользователь уже перепроверил текст ниже и просит решить его как есть, даже если он кажется странным, расплывчатым или противоречивым. Не отвечай фразой «Условие задачи не известно». Выбери самое разумное толкование (например, для «площадь квадратного круга» реши отдельно для квадрата и для круга; для обычного вопроса или расплывчатой просьбы напиши ближайшую по смыслу небольшую программу на C++) и в объяснении прямо напиши, как ты понял запрос и какие допущения сделал.
+Ответь строго в формате:`;
+const SOLVE=(t,force)=>`Ты — строгий помощник, который решает ТОЛЬКО задачи по программированию на C++.
+${force?FORCE_RULE:NOT_TASK_RULE}
 <code>
 полный рабочий код на C++ (C++17), с комментариями на русском
 </code>
@@ -324,33 +343,58 @@ function copy(text,btn){
   if(navigator.clipboard)navigator.clipboard.writeText(text).then(done,fb);else fb();
   function fb(){const a=document.createElement("textarea");a.value=text;document.body.appendChild(a);a.select();try{document.execCommand("copy");done()}catch(e){}a.remove()}
 }
-function renderSolution(el,res){
+function renderSolution(el,res,noRun){
   el.classList.remove("hide");el.innerHTML="";
+  if(noRun)setSol(res.code);
   if(!res.code){el.innerHTML='<h2>РЕЗУЛЬТАТ</h2><p class="err">Условие задачи не известно</p>';return}
-  el.innerHTML='<h2>РЕШЕНИЕ (C++)</h2><div class="code"></div><button class="cp">Скопировать код</button> <button class="tc">В компилятор</button><h2 style="margin-top:12px">ОБЪЯСНЕНИЕ</h2><div class="expl"></div>';
+  el.innerHTML='<h2>РЕШЕНИЕ (C++)</h2><div class="code"></div><button class="cp">Скопировать код</button> <button class="tc">В компилятор</button><h2 style="margin-top:12px">ОБЪЯСНЕНИЕ</h2><div class="expl"></div>'+(noRun?"":'<h2 style="margin-top:12px">ЗАПУСК РЕШЕНИЯ</h2><p class="hint">Данные для программы (stdin), как с клавиатуры. Можно оставить пустым:</p><textarea class="sin" spellcheck="false" style="min-height:70px"></textarea><div class="row"><button class="rn">&gt;&gt; Запустить</button><span class="rst hint"></span></div><p class="hint">Вывод программы (stdout):</p><div class="out rout"></div><p class="hint">Ошибки (stderr / компилятор):</p><div class="out rerr"></div><div class="stats rstats"></div>')+'';
   el.querySelector(".code").innerHTML=hl(res.code);
   el.querySelector(".expl").textContent=res.expl;
   const b=el.querySelector(".cp");b.onclick=()=>copy(res.code,b);
-  el.querySelector(".tc").onclick=()=>{$("#src").value=res.code;document.querySelector('[data-tab="comp"]').click();scrollTo(0,0)};
+  el.querySelector(".tc").onclick=()=>{const v=(noRun?$("#rin"):el.querySelector(".sin")).value;if(v)$("#sin").value=v;$("#src").value=res.code;document.querySelector('[data-tab="comp"]').click();scrollTo(0,0)};
+  if(!noRun){const rn=el.querySelector(".rn");
+    rn.onclick=()=>execCode(res.code,el.querySelector(".sin").value,{btn:rn,st:el.querySelector(".rst"),out:el.querySelector(".rout"),err:el.querySelector(".rerr"),stats:el.querySelector(".rstats")})}
 }
-async function solve(text){
-  const raw=await ask(SOLVE(text));
+async function solve(text,force){
+  const raw=await ask(SOLVE(text,force));
   const code=stripFence(tag(raw,"code"));
-  if(!code)return{code:"",expl:""};
+  if(!code)return{code:"",expl:"",unknown:/условие задачи не известно/i.test(raw)};
   return{code,expl:tag(raw,"explain")};
 }
 
 // ---- решатель
-$("#clr").onclick=()=>{$("#task").value="";$("#out").classList.add("hide")};
+// Если ИИ не понял условие, просим перепроверить; повторное нажатие с тем же текстом решает «как есть»
+let warnedFor=null;
+const normT=s=>s.toLowerCase().replace(/\s+/g," ").trim();
+function setGo(){$("#go").textContent=(warnedFor!==null&&warnedFor===normT($("#task").value))?">> Всё равно решить":">> Решить задачу"}
+$("#task").addEventListener("input",setGo);
+$("#clr").onclick=()=>{$("#task").value="";$("#out").classList.add("hide");warnedFor=null;setGo();setSol(null)};
+// блок «Запуск решения» всегда на месте; запускает последнее полученное решение
+let curSol=null;
+function setSol(c){curSol=c||null;$("#rrun").disabled=!curSol;$("#rnote").classList.toggle("hide",!!curSol);$("#rout").textContent="";$("#rerr").textContent="";$("#rstats").innerHTML="";$("#rst").textContent=""}
+$("#rrun").onclick=()=>{if(curSol)execCode(curSol,$("#rin").value,{btn:$("#rrun"),st:$("#rst"),out:$("#rout"),err:$("#rerr"),stats:$("#rstats")})};
+setSol(null);
 $("#go").onclick=async()=>{
   const t=$("#task").value.trim();
-  if(!t){renderSolution($("#out"),{code:""});return}
-  $("#go").disabled=true;$("#st").textContent="думаю…";$("#out").classList.add("hide");
+  if(!t){renderSolution($("#out"),{code:""},true);return}
+  const force=warnedFor!==null&&warnedFor===normT(t);
+  setSol(null);
+  $("#go").disabled=true;$("#st").textContent=force?"решаю как есть…":"думаю…";$("#out").classList.add("hide");
   try{
-    const res=await solve(t);renderSolution($("#out"),res);
-    if(res.code){const h=LS.get("hist",[]);h.unshift({t,code:res.code,expl:res.expl,d:new Date().toLocaleString("ru-RU")});LS.set("hist",h.slice(0,50))}
+    const res=await solve(t,force);
+    if(res.code){
+      warnedFor=null;renderSolution($("#out"),res,true);
+      const h=LS.get("hist",[]);h.unshift({t,code:res.code,expl:res.expl,d:new Date().toLocaleString("ru-RU")});LS.set("hist",h.slice(0,50));
+    }else if(res.unknown){
+      const o=$("#out");o.classList.remove("hide");
+      o.innerHTML='<h2>ПРОВЕРЬ УСЛОВИЕ</h2><p class="warn"></p>';
+      o.querySelector(".warn").textContent=force
+        ?"ИИ не смог понять запрос даже после повторной попытки. Опиши задачу подробнее: что нужно вычислить или сделать, какие данные вводятся и что выводится."
+        :"Это не похоже на условие задачи по программированию. Проверь условие ещё раз: опиши, что нужно вычислить или сделать, какие данные вводятся и что выводится.\nЕсли всё верно, нажми «Решить задачу» ещё раз, и ИИ всё равно попробует решить.";
+      warnedFor=force?null:normT(t);
+    }else throw new Error("ИИ ответил в неожиданном формате. Нажми кнопку ещё раз.");
   }catch(e){$("#out").classList.remove("hide");$("#out").innerHTML='<h2>ОШИБКА</h2><p class="err"></p>';$("#out").querySelector(".err").textContent=(e instanceof TypeError?"Запрос не дошёл до сервера ИИ ("+(detect(cfg.key)||{name:SHARED_URL?"встроенный ИИ":"?"}).name+"). Возможные причины: VPN или прокси, блокировщик рекламы, защита от отслеживания, регион не поддерживается. Подробности в консоли (F12). ":"")+(e.message||String(e))}
-  $("#go").disabled=false;$("#st").textContent="";
+  $("#go").disabled=false;$("#st").textContent="";setGo();
 };
 
 // ---- история
@@ -362,7 +406,7 @@ function renderHist(){
     const a=document.createElement("b");a.textContent=it.d;
     const p=document.createElement("div");p.textContent=it.t.length>140?it.t.slice(0,140)+"…":it.t;
     d.append(a,p);
-    d.onclick=()=>{document.querySelector('[data-tab="solve"]').click();$("#task").value=it.t;renderSolution($("#out"),{code:it.code,expl:it.expl});scrollTo(0,0)};
+    d.onclick=()=>{document.querySelector('[data-tab="solve"]').click();$("#task").value=it.t;renderSolution($("#out"),{code:it.code,expl:it.expl},true);scrollTo(0,0)};
     box.appendChild(d);
   });
 }
@@ -459,47 +503,48 @@ $("#src").addEventListener("keydown",e=>{
   if(e.key==="Tab"){e.preventDefault();const t=e.target,a=t.selectionStart;t.value=t.value.slice(0,a)+"    "+t.value.slice(t.selectionEnd);t.selectionStart=t.selectionEnd=a+4}
 });
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-function addStat(t){const s=document.createElement("span");s.textContent=t;$("#stats").appendChild(s)}
-async function runWandbox(code){
+async function runWandbox(code,stdin,o,add){
   const t0=performance.now();
-  const r=await fetch("https://wandbox.org/api/compile.json",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({compiler:"gcc-head",code,stdin:$("#sin").value,save:false})});
+  const r=await fetch("https://wandbox.org/api/compile.json",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({compiler:"gcc-head",code,stdin,save:false})});
   const d=await r.json(),ms=Math.round(performance.now()-t0);
-  $("#cout").textContent=d.program_output||"";
-  $("#cerr").textContent=[d.compiler_error,d.program_error].filter(Boolean).join("\n");
+  o.out.textContent=d.program_output||"";
+  o.err.textContent=[d.compiler_error,d.program_error].filter(Boolean).join("\n");
   const ok=String(d.status)==="0"&&!d.compiler_error;
-  $("#stats").innerHTML="";
-  addStat((ok?"✓ Выполнено":"✗ Ошибка")+" (запасной сервер Wandbox)");
-  addStat("Время: ≈"+ms+" мс (вместе с сетью и компиляцией)");
-  addStat("Память: этот сервер не сообщает");
+  o.stats.innerHTML="";
+  add((ok?"✓ Выполнено":"✗ Ошибка")+" (запасной сервер Wandbox)");
+  add("Время: ≈"+ms+" мс (вместе с сетью и компиляцией)");
+  add("Память: этот сервер не сообщает");
 }
-$("#run").onclick=async()=>{
-  const code=$("#src").value;if(!code.trim())return;
+// запуск кода на Judge0 (запасной вариант Wandbox); o: куда выводить результат
+async function execCode(code,stdin,o){
+  if(!code.trim())return;
   J={url:($("#jurl").value.trim()||"https://ce.judge0.com").replace(/\/$/,""),lang:$("#jlang").value};LS.set("j0",J);
-  $("#run").disabled=true;$("#cst").textContent="компилирую и запускаю…";
-  $("#cout").textContent="";$("#cerr").textContent="";$("#stats").innerHTML="";
+  const add=t=>{const s=document.createElement("span");s.textContent=t;o.stats.appendChild(s)};
+  o.btn.disabled=true;o.st.textContent="компилирую и запускаю…";
+  o.out.textContent="";o.err.textContent="";o.stats.innerHTML="";
   try{
-    let r=await fetch(J.url+"/submissions?base64_encoded=false",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({source_code:code,language_id:+J.lang,stdin:$("#sin").value})});
+    let r=await fetch(J.url+"/submissions?base64_encoded=false",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({source_code:code,language_id:+J.lang,stdin})});
     let d=await r.json();if(!r.ok||!d.token)throw new Error(d.error||JSON.stringify(d));
     for(let i=0;i<40;i++){
       await sleep(800);
       r=await fetch(J.url+"/submissions/"+d.token+"?base64_encoded=false");d=await r.json();
       if(d.status&&d.status.id>2)break;
     }
-    $("#cout").textContent=d.stdout||"";
-    $("#cerr").textContent=[d.compile_output,d.stderr,d.message].filter(Boolean).join("\n");
-    const ok=d.status&&d.status.id===3;
-    const add=(t)=>{const s=document.createElement("span");s.textContent=t;$("#stats").appendChild(s)};
-    add((ok?"✓ ":"✗ ")+(d.status?d.status.description:"нет статуса"));
+    if(!d.status||d.status.id<=2)throw new Error("Сервер компиляции не успел ответить. Попробуй ещё раз.");
+    o.out.textContent=d.stdout||"";
+    o.err.textContent=[d.compile_output,d.stderr,d.message].filter(Boolean).join("\n");
+    add((d.status.id===3?"✓ ":"✗ ")+d.status.description);
     if(d.time!=null)add("Время: "+Math.round(parseFloat(d.time)*1000)+" мс");
     if(d.memory!=null)add("Память: "+(d.memory/1024).toFixed(2)+" МБ ("+d.memory+" КБ)");
   }catch(e){
     if(e instanceof TypeError){
-      try{await runWandbox(code)}
-      catch(e2){$("#cerr").textContent="Нет связи ни с Judge0, ни с запасным сервером. Проверь интернет, отключи блокировщик рекламы и защиту от отслеживания для этой страницы, обнови её (Ctrl+F5). Подробности в консоли (F12)."}
-    }else $("#cerr").textContent=e.message||String(e);
+      try{await runWandbox(code,stdin,o,add)}
+      catch(e2){o.err.textContent="Нет связи ни с Judge0, ни с запасным сервером. Проверь интернет, отключи блокировщик рекламы и защиту от отслеживания для этой страницы, обнови её (Ctrl+F5). Подробности в консоли (F12)."}
+    }else o.err.textContent=e.message||String(e);
   }
-  $("#run").disabled=false;$("#cst").textContent="";
-};
+  o.btn.disabled=false;o.st.textContent="";
+}
+$("#run").onclick=()=>execCode($("#src").value,$("#sin").value,{btn:$("#run"),st:$("#cst"),out:$("#cout"),err:$("#cerr"),stats:$("#stats")});
 </script>
 </body>
 </html>
