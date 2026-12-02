@@ -134,6 +134,7 @@ int main() {
 
 <section id="set" class="hide">
 <div class="box"><h2>НАСТРОЙКИ ИИ</h2>
+<p id="shnote" class="hint hide">У сайта есть встроенный ИИ: ключ не нужен. Свой ключ вставляй по желанию (другой ИИ или если общий лимит на сегодня кончился).</p>
 <p><b>Шаг 1.</b> Выбери, где взять ключ:</p>
 <select id="prov"><option value="gemini">Google Gemini (рекомендую, бесплатно)</option><option value="openrouter">OpenRouter (есть бесплатные модели)</option><option value="anthropic">Anthropic (платно)</option><option value="groq">Groq</option><option value="openai">OpenAI (платно)</option><option value="custom">Другой (OpenAI-совместимый)</option></select>
 <p><b>Шаг 2.</b> <a id="klink" href="#" target="_blank" rel="noopener" style="color:var(--hi)">Открыть страницу, где берут ключ ↗</a><br><span id="khint" class="hint"></span></p>
@@ -176,7 +177,7 @@ int main() {
 <section id="help" class="hide">
 <div class="box"><h2>ИНСТРУКЦИЯ</h2>
 <details open><summary>1. Быстрый старт</summary>
-<ol><li>Открой «Настройки», выбери провайдера и вставь API-ключ (где его взять, см. пункт 7).</li><li>Во вкладке «Решатель» вставь условие задачи и нажми «Решить задачу».</li><li>Получишь готовый код на C++ с подсветкой и краткое объяснение на русском.</li><li>Кнопка «Скопировать код» копирует решение, «В компилятор» отправляет его на запуск.</li></ol></details>
+<ol><li>Если у сайта есть встроенный ИИ, ключ не нужен: сразу переходи к решателю. Иначе открой «Настройки», выбери провайдера и вставь API-ключ (где его взять, см. пункт 7).</li><li>Во вкладке «Решатель» вставь условие задачи и нажми «Решить задачу».</li><li>Получишь готовый код на C++ с подсветкой и краткое объяснение на русском.</li><li>Кнопка «Скопировать код» копирует решение, «В компилятор» отправляет его на запуск.</li></ol></details>
 <details><summary>2. Решатель</summary>
 <p>Чем подробнее условие (формат входа и выхода, ограничения, примеры), тем точнее решение. Если ИИ не понял условие, он ответит «Условие задачи не известно». Тогда дополни текст и попробуй ещё раз.</p></details>
 <details><summary>3. История</summary>
@@ -192,7 +193,7 @@ int main() {
 <ul><li>Google Gemini: aistudio.google.com/apikey, ключ начинается с AIza.</li><li>OpenRouter (есть бесплатные модели): openrouter.ai/settings/keys, ключ начинается с sk-or-.</li><li>Anthropic: console.anthropic.com, ключ начинается с sk-ant-.</li><li>Groq и OpenAI тоже подходят.</li></ul>
 <p>Выбери провайдера в «Настройках»: адрес и модель подставятся сами. Ключ хранится только в твоём браузере.</p></details>
 <details><summary>8. Если что-то не работает</summary>
-<ul><li>Ошибка сети или «нужен ключ»: проверь, что страница открыта как обычный файл на компьютере. Внутри claude.ai обращения к внешним серверам закрыты.</li><li>Ошибка 429: превышен лимит бесплатного тарифа, подожди или смени модель.</li><li>Ошибка 401: ключ неверный или отозван.</li></ul></details>
+<ul><li>Ошибка сети или «нужен ключ»: проверь интернет, отключи блокировщик рекламы для этой страницы и обнови её (Ctrl+F5). Если встроенный ИИ не отвечает, вставь свой ключ в «Настройках».</li><li>Ошибка 429: превышен лимит бесплатного тарифа, подожди или смени модель.</li><li>«Общий лимит ИИ на сегодня исчерпан»: подожди до завтра или вставь свой ключ в «Настройках».</li><li>Ошибка 401: ключ неверный или отозван.</li></ul></details>
 </div></section>
 
 <footer>+--------------------+<br>| (c) 2000 C++ SOLVER |<br>+--------------------+<br>Открытый исходный код · лицензия MIT</footer>
@@ -217,9 +218,9 @@ const PROV=[["sk-ant-","anthropic","Anthropic","claude-sonnet-4-6",""],["AQ.","o
 const norm=k=>(k||"").replace(/^\s*Bearer\s+/i,"").replace(/["'\s]/g,"");
 const PRESET={gemini:["https://generativelanguage.googleapis.com/v1beta/openai","gemini-3.8-flash"],openrouter:["https://openrouter.ai/api/v1","openrouter/free"],anthropic:["","claude-sonnet-4-6"],groq:["https://api.groq.com/openai/v1","llama-3.3-70b-versatile"],openai:["https://api.openai.com/v1","gpt-4o-mini"],custom:["",""]};
 const PN={gemini:"Google Gemini",openrouter:"OpenRouter",anthropic:"Anthropic",groq:"Groq",openai:"OpenAI",custom:"Другой"};
-function detect(k){if(!norm(k))return null;const pr=PRESET[cfg.prov]||PRESET.custom;return{mode:cfg.prov==="anthropic"?"anthropic":"openai",name:PN[cfg.prov]||"API",model:cfg.model||pr[1],url:cfg.url||pr[0]}}
-function showDet(){const k=$("#key").value.trim(),p=detect(k);$("#svs").textContent=!k?"Ключа нет: решатель, проверка и тесты не заработают.":p?"Определён провайдер: "+p.name+" ✓":"Провайдер не распознан, проверь ключ."}
-if(SHARED_URL)$("#prov").add(new Option("Общий сервер (ключ не нужен)","shared"),0);
+function detect(k,pv){pv=pv||cfg.prov;if(!norm(k))return null;const pr=PRESET[pv]||PRESET.custom;return{mode:pv==="anthropic"?"anthropic":"openai",name:PN[pv]||"API",model:cfg.model||pr[1],url:cfg.url||pr[0]}}
+function showDet(){const k=$("#key").value.trim(),pv=$("#prov").value,p=detect(k,pv);$("#svs").className="hint";$("#svs").textContent=(SHARED_URL&&(pv==="shared"||!k))?"Работает встроенный ИИ сайта: ключ не нужен ✓":!k?"Ключа нет: решатель, проверка и тесты не заработают.":p?"Выбран провайдер: "+p.name+" ✓":"Провайдер не распознан, проверь ключ."}
+if(SHARED_URL){$("#prov").add(new Option("Встроенный ИИ сайта (ключ не нужен)","shared"),0);$("#shnote").classList.remove("hide")}
 $("#prov").value=cfg.prov||(SHARED_URL?"shared":"gemini");
 function fillPreset(){const p=PRESET[$("#prov").value]||PRESET.custom;$("#url").value=p[0];$("#model").value=p[1]}
 $("#key").value=cfg.key||"";
@@ -236,7 +237,7 @@ $("#sv").onclick=async()=>{cfg={prov:$("#prov").value,key:norm($("#key").value),
   s.className="hint";s.textContent="Проверяю ключ…";$("#sv").disabled=true;
   let note="";
   try{
-    const P=detect(cfg.key);
+    const P=cfg.prov==="shared"?null:detect(cfg.key);
     if(P&&P.mode==="openai"){
       const r=await fetch(P.url.replace(/\/$/,"")+"/models",{headers:{authorization:"Bearer "+cfg.key}});
       const d=await r.json().catch(()=>({}));
@@ -250,7 +251,7 @@ $("#sv").onclick=async()=>{cfg={prov:$("#prov").value,key:norm($("#key").value),
       }
     }
     await ask("Ответь одним словом: ок");
-    s.className="ok";s.textContent="✓ Ключ работает! Можно решать задачи."+note;
+    s.className="ok";s.textContent=((SHARED_URL&&(cfg.prov==="shared"||!cfg.key))?"✓ Встроенный ИИ работает. ":"✓ Ключ работает! ")+"Можно решать задачи."+note;
   }
   catch(e){s.className="err";s.textContent=(e instanceof TypeError?"Не удалось связаться с сервером (VPN, блокировщик рекламы или регион). ":"Сервер ответил ошибкой: ")+(e.message||String(e))}
   $("#sv").disabled=false;
@@ -258,14 +259,17 @@ $("#sv").onclick=async()=>{cfg={prov:$("#prov").value,key:norm($("#key").value),
 
 // ---- запрос к ИИ
 async function ask(prompt){
-  if(SHARED_URL&&(cfg.prov==="shared"||(!cfg.key&&!cfg.prov))){
+  if(SHARED_URL&&(cfg.prov==="shared"||!cfg.key)){
+    if(location.protocol==="file:")throw new Error("Встроенный ИИ работает только на опубликованном сайте, а не на локальном файле. Вставь свой ключ в «Настройках».");
     const r=await fetch(SHARED_URL,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({prompt})});
     const d=await r.json().catch(()=>({}));
-    if(!r.ok)throw new Error(d.error||("HTTP "+r.status));
+    if(!r.ok){const hint=(r.status===429||r.status===503)?" Можно вставить свой ключ в «Настройках» и продолжить работать.":"";throw new Error((d.error||("HTTP "+r.status))+hint)}
+    if(!d.text)throw new Error("Пустой ответ ИИ");
     return d.text;
   }
   const P=cfg.key?detect(cfg.key):null;
   if(cfg.key&&!P)throw new Error("Провайдер ключа не распознан. Проверь ключ в настройках.");
+  if(P&&P.mode==="openai"&&!P.url)throw new Error("Не задан адрес API. Выбери провайдера в «Настройках» и сохрани.");
   if(P&&P.mode==="anthropic"){
     const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":cfg.key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:P.model,max_tokens:3000,messages:[{role:"user",content:prompt}]})});
     const d=await r.json();if(!r.ok)throw new Error(d.error?.message||"Ошибка API");
@@ -275,7 +279,7 @@ async function ask(prompt){
     const base=P.url;
     const r=await fetch(base+"/chat/completions",{method:"POST",headers:{"content-type":"application/json","authorization":"Bearer "+cfg.key},body:JSON.stringify({model:P.model,messages:[{role:"user",content:prompt}]})});
     const d=await r.json();if(!r.ok)throw new Error(d.error?.message||"Ошибка API");
-    return d.choices[0].message.content;
+    const txt=d.choices?.[0]?.message?.content;if(txt==null)throw new Error("Пустой ответ ИИ");return txt;
   }
   throw new Error("Нужен API-ключ. Открой вкладку «Настройки» и вставь ключ (см. «Инструкция»).");
 }
@@ -345,7 +349,7 @@ $("#go").onclick=async()=>{
   try{
     const res=await solve(t);renderSolution($("#out"),res);
     if(res.code){const h=LS.get("hist",[]);h.unshift({t,code:res.code,expl:res.expl,d:new Date().toLocaleString("ru-RU")});LS.set("hist",h.slice(0,50))}
-  }catch(e){$("#out").classList.remove("hide");$("#out").innerHTML='<h2>ОШИБКА</h2><p class="err"></p>';$("#out").querySelector(".err").textContent=(e instanceof TypeError?"Запрос не дошёл до сервера ИИ ("+(detect(cfg.key)||{name:"?"}).name+"). Возможные причины: VPN или прокси, блокировщик рекламы, защита от отслеживания, регион не поддерживается. Подробности в консоли (F12). ":"")+(e.message||String(e))}
+  }catch(e){$("#out").classList.remove("hide");$("#out").innerHTML='<h2>ОШИБКА</h2><p class="err"></p>';$("#out").querySelector(".err").textContent=(e instanceof TypeError?"Запрос не дошёл до сервера ИИ ("+(detect(cfg.key)||{name:SHARED_URL?"встроенный ИИ":"?"}).name+"). Возможные причины: VPN или прокси, блокировщик рекламы, защита от отслеживания, регион не поддерживается. Подробности в консоли (F12). ":"")+(e.message||String(e))}
   $("#go").disabled=false;$("#st").textContent="";
 };
 
@@ -398,7 +402,7 @@ $("#tgen").onclick=async()=>{
   $("#tgen").disabled=true;$("#tgen").textContent="генерирую…";$("#tres").textContent="";$("#tq").innerHTML="";
   try{
     const raw=await ask(`Составь тест из 5 вопросов по C++ уровня: ${$("#lvl").value}. Ответь только вопросами в таком формате, без markdown и без другого текста, по одному блоку на вопрос: <q><t>текст вопроса</t><o>вариант 1</o><o>вариант 2</o><o>вариант 3</o><o>вариант 4</o><a>номер верного варианта от 1 до 4</a><e>краткое пояснение</e></q>. Вопросы на русском. Если в вопросе есть код, переносы строк пиши как \\n.`);
-    const qs=[...raw.matchAll(/<q>([\s\S]*?)<\/q>/g)].map(x=>{const b=x[1];return{q:tag(b,"t").replace(/\\n/g,"\n"),o:[...b.matchAll(/<o>([\s\S]*?)<\/o>/g)].map(y=>y[1].trim()),a:(parseInt(tag(b,"a"))||1)-1,e:tag(b,"e")}}).filter(x=>x.q&&x.o.length>=2&&x.a>=0&&x.a<x.o.length);
+    const qs=[...raw.matchAll(/<q>([\s\S]*?)<\/q>/g)].map(x=>{const b=x[1];return{q:tag(b,"t").replace(/\\n/g,"\n"),o:[...b.matchAll(/<o>([\s\S]*?)<\/o>/g)].map(y=>y[1].trim()),a:(parseInt(tag(b,"a"))||0)-1,e:tag(b,"e")}}).filter(x=>x.q&&x.o.length>=2&&x.a>=0&&x.a<x.o.length);
     if(!qs.length)throw new Error("ИИ ответил в неожиданном формате, нажми «Начать тест» ещё раз");
     test=qs.slice(0,5);
     test.forEach((it,i)=>{
